@@ -389,7 +389,7 @@ public class ProcessLauncher implements Identifiable<String>, Nameable {
                 .add("arguments", arguments)
                 .add("startupTimeout", startupTimeout)
                 .add("executionTimeout", executionTimeout)
-                .add("workingDirectory", workingDirectory)
+                .add("workingDirectory", getWorkingDirectory())
                 .add("environment", environment.size())
                 .add("dryRun", dryRun)
                 .add("started", started)
