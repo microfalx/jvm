@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.ToString;
 import net.microfalx.lang.NumberUtils;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.Duration;
 
@@ -15,7 +16,7 @@ import static java.time.Duration.ofMillis;
 @AllArgsConstructor
 public class GarbageCollection implements Serializable {
 
-    private static final long serialVersionUID = -3522275180586328029L;
+    @Serial private static final long serialVersionUID = -3522275180586328029L;
 
     private Type type;
     private long duration;

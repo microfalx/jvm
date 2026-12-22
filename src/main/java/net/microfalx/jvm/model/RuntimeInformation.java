@@ -2,12 +2,13 @@ package net.microfalx.jvm.model;
 
 import lombok.Data;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 @Data
 public class RuntimeInformation implements Serializable {
 
-    private static final long serialVersionUID = 7951723934123040651L;
+    @Serial private static final long serialVersionUID = 7951723934123040651L;
 
     private long committedVirtualMemorySize;
     private long freePhysicalMemorySize;

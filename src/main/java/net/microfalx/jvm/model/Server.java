@@ -7,6 +7,7 @@ import net.microfalx.lang.StringUtils;
 import net.microfalx.lang.TimeUtils;
 import net.microfalx.lang.Timestampable;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.temporal.Temporal;
 import java.util.Collection;
@@ -16,10 +17,11 @@ import static java.lang.System.currentTimeMillis;
 @Data
 public class Server implements Identifiable<String>, Serializable, Timestampable {
 
-    private static final long serialVersionUID = -8672559294889358525L;
+    @Serial private static final long serialVersionUID = -8672559294889358525L;
 
     private String id = StringUtils.NA_STRING;
-    private String hostName = "localhost";
+    private String hostname = "localhost";
+    private String hostHostname;
     private long timestamp = currentTimeMillis();
 
     private Os os;
@@ -94,6 +96,10 @@ public class Server implements Identifiable<String>, Serializable, Timestampable
         ServerCollector collector = (ServerCollector) new ServerCollector()
                 .setMetadata(metadata);
         return collector.execute();
+    }
+
+    public String getHostHostname() {
+        return StringUtils.defaultIfEmpty(hostHostname, hostname);
     }
 
     @Override

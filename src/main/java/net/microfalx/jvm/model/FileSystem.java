@@ -4,6 +4,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import net.microfalx.lang.*;
 
+import java.io.Serial;
 import java.io.Serializable;
 import java.time.temporal.Temporal;
 import java.util.HashSet;
@@ -16,7 +17,7 @@ import static net.microfalx.lang.TimeUtils.fromMillis;
 @NoArgsConstructor
 public class FileSystem implements Identifiable<String>, Nameable, Timestampable, Serializable {
 
-    private static final long serialVersionUID = -6550711624662428549L;
+    @Serial private static final long serialVersionUID = -6550711624662428549L;
 
     private String id = StringUtils.NA_STRING;
     private long timestamp = System.currentTimeMillis();

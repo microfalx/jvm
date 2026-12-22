@@ -4,6 +4,7 @@ import net.microfalx.jvm.model.FileSystem;
 import net.microfalx.jvm.model.Os;
 import net.microfalx.jvm.model.Server;
 import net.microfalx.lang.JvmUtils;
+import net.microfalx.lang.StringUtils;
 import net.microfalx.metrics.Timer;
 import oshi.SystemInfo;
 import oshi.hardware.*;
@@ -33,8 +34,9 @@ public final class ServerCollector extends AbstractCollector<Server> {
     public Server execute() {
         try (Timer ignored = COLLECTOR_METRICS.startTimer("Server")) {
             Server server = new Server();
-            server.setHostName(JvmUtils.getLocalHost().getCanonicalHostName());
-            server.setId(toIdentifier(server.getHostName()));
+            server.setHostname(JvmUtils.getLocalHost().getCanonicalHostName());
+            extractHostInfo(server);
+            server.setId(toIdentifier(server.getHostname()));
             extractCpu(server);
             extractMemory(server);
             extractNetwork(server);
@@ -55,6 +57,14 @@ public final class ServerCollector extends AbstractCollector<Server> {
         server.setSwapUsed(virtualMemory.getSwapUsed());
         server.setSwapPageIn(virtualMemory.getSwapPagesIn());
         server.setSwapPageOut(virtualMemory.getSwapPagesOut());
+    }
+
+    private void extractHostInfo(Server server) {
+        String nodeHostname = System.getenv("DOCKER_NODE_HOSTNAME");
+        if (StringUtils.isEmpty(nodeHostname )) {
+            nodeHostname = System.getenv("KUBE_NODE_HOSTNAME");
+        }
+        server.setHostHostname(nodeHostname);
     }
 
     private void extractDisk(Server server) {

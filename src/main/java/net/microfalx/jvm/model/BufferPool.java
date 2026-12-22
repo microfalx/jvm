@@ -5,13 +5,14 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.ToString;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 @Data
 @AllArgsConstructor
 public class BufferPool implements Serializable {
 
-    private static final long serialVersionUID = 5379404115167147704L;
+    @Serial private static final long serialVersionUID = 5379404115167147704L;
 
     private Type type;
     private int count;

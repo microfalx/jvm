@@ -6,6 +6,7 @@ import lombok.Getter;
 import lombok.ToString;
 import net.microfalx.lang.NumberUtils;
 
+import java.io.Serial;
 import java.io.Serializable;
 
 import static net.microfalx.lang.NumberUtils.percent;
@@ -14,7 +15,7 @@ import static net.microfalx.lang.NumberUtils.percent;
 @AllArgsConstructor
 public class MemoryPool implements Serializable {
 
-    private static final long serialVersionUID = -5134622121249987615L;
+    @Serial private static final long serialVersionUID = -5134622121249987615L;
 
     private Type type;
 
