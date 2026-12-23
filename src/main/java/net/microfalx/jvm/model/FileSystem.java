@@ -2,7 +2,10 @@ package net.microfalx.jvm.model;
 
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import net.microfalx.lang.*;
+import net.microfalx.lang.Identifiable;
+import net.microfalx.lang.Nameable;
+import net.microfalx.lang.StringUtils;
+import net.microfalx.lang.Timestampable;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -49,6 +52,7 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
 
         UNKNOWN,
         TMP,
+        OVERLAY,
         DISK;
 
         public static Type fromString(String value) {
@@ -57,6 +61,8 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
                 return DISK;
             } else if (tmpTypes.contains(value.toLowerCase())) {
                 return TMP;
+            } else if (overlayTypes.contains(value.toLowerCase())) {
+                return OVERLAY;
             }
             return Type.UNKNOWN;
         }
@@ -64,6 +70,7 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
 
     private static final Set<String> diskTypes = new HashSet<>();
     private static final Set<String> tmpTypes = new HashSet<>();
+    private static final Set<String> overlayTypes = new HashSet<>();
 
     static {
         diskTypes.add("ext2");
@@ -74,5 +81,6 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
         diskTypes.add("zfs");
 
         tmpTypes.add("tmpfs");
+        overlayTypes.add("overlay");
     }
 }
