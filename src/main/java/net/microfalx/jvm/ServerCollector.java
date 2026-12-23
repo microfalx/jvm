@@ -61,7 +61,7 @@ public final class ServerCollector extends AbstractCollector<Server> {
 
     private void extractHostInfo(Server server) {
         String nodeHostname = System.getenv("DOCKER_NODE_HOSTNAME");
-        if (StringUtils.isEmpty(nodeHostname )) {
+        if (StringUtils.isEmpty(nodeHostname)) {
             nodeHostname = System.getenv("KUBE_NODE_HOSTNAME");
         }
         server.setHostHostname(nodeHostname);
@@ -93,11 +93,14 @@ public final class ServerCollector extends AbstractCollector<Server> {
         long totalNodes = 0;
         long freeNodes = 0;
         for (OSFileStore fileStore : fileStores) {
-            diskTotal += fileStore.getTotalSpace();
-            diskUsed += fileStore.getTotalSpace() - fileStore.getUsableSpace();
-            totalNodes += fileStore.getTotalInodes();
-            freeNodes += fileStore.getFreeInodes();
-            fileSystemInformations.add(create(fileStore));
+            FileSystem fileSystemModel = create(fileStore);
+            if (fileSystemModel.isDisk()) {
+                diskTotal += fileStore.getTotalSpace();
+                diskUsed += fileStore.getTotalSpace() - fileStore.getUsableSpace();
+                totalNodes += fileStore.getTotalInodes();
+                freeNodes += fileStore.getFreeInodes();
+            }
+            fileSystemInformations.add(fileSystemModel);
         }
         server.setFileSystems(fileSystemInformations.stream()
                 .filter(net.microfalx.jvm.model.FileSystem::isDisk)
