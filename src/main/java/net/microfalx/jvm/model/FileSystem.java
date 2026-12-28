@@ -29,6 +29,7 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
     private String mount;
     private String description;
     private Type type;
+    private String typeName;
     private long freeSpace;
     private long usableSpace;
     private long totalSpace;
@@ -57,11 +58,12 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
 
         public static Type fromString(String value) {
             if (value == null) return UNKNOWN;
-            if (diskTypes.contains(value.toLowerCase())) {
+            value = value.toLowerCase();
+            if (diskTypes.contains(value)) {
                 return DISK;
-            } else if (tmpTypes.contains(value.toLowerCase())) {
+            } else if (tmpTypes.contains(value)) {
                 return TMP;
-            } else if (overlayTypes.contains(value.toLowerCase())) {
+            } else if (overlayTypes.contains(value)) {
                 return OVERLAY;
             }
             return Type.UNKNOWN;
@@ -79,6 +81,7 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
         diskTypes.add("xfs");
         diskTypes.add("btrfs");
         diskTypes.add("zfs");
+        diskTypes.add("ntfs");
 
         tmpTypes.add("tmpfs");
         overlayTypes.add("overlay");

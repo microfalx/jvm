@@ -117,6 +117,7 @@ public final class ServerCollector extends AbstractCollector<Server> {
         disk.setName(fileStore.getName());
         disk.setDescription(fileStore.getDescription());
         disk.setMount(fileStore.getMount());
+        disk.setTypeName(fileStore.getType());
         disk.setType(net.microfalx.jvm.model.FileSystem.Type.fromString(fileStore.getType()));
         disk.setTotalSpace(fileStore.getTotalSpace());
         disk.setFreeSpace(fileStore.getFreeSpace());
