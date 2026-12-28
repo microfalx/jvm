@@ -1,5 +1,6 @@
 package net.microfalx.jvm;
 
+import net.microfalx.jvm.model.Disk;
 import net.microfalx.jvm.model.FileSystem;
 import net.microfalx.jvm.model.Os;
 import net.microfalx.jvm.model.Server;
@@ -12,7 +13,6 @@ import oshi.software.os.OSFileStore;
 import oshi.software.os.OperatingSystem;
 
 import java.util.*;
-import java.util.stream.Collectors;
 
 import static net.microfalx.jvm.VirtualMachineUtils.COLLECTOR_METRICS;
 import static net.microfalx.lang.StringUtils.toIdentifier;
@@ -22,7 +22,6 @@ import static net.microfalx.lang.StringUtils.toIdentifier;
  */
 public final class ServerCollector extends AbstractCollector<Server> {
 
-    private VirtualMachineMBeanServer machineMBeanServer;
     private final SystemInfo systemInfo = new SystemInfo();
 
     private static volatile long[][] prevTicks;
@@ -71,13 +70,16 @@ public final class ServerCollector extends AbstractCollector<Server> {
         long writeBytes = 0;
         long writes = 0;
 
+        Collection<Disk> disks = new ArrayList<>();
         List<HWDiskStore> diskStores = systemInfo.getHardware().getDiskStores();
         for (HWDiskStore diskStore : diskStores) {
             reads += diskStore.getReads();
             readBytes += diskStore.getReadBytes();
             writes += diskStore.getWrites();
             writeBytes += diskStore.getWriteBytes();
+            disks.add(create(diskStore));
         }
+        server.setDisks(disks);
         server.setIoReads(reads);
         server.setIoReadBytes(readBytes);
         server.setIoWrites(writes);
@@ -102,13 +104,41 @@ public final class ServerCollector extends AbstractCollector<Server> {
             }
             fileSystemInformations.add(fileSystemModel);
         }
-        server.setFileSystems(fileSystemInformations.stream()
-                .filter(net.microfalx.jvm.model.FileSystem::isDisk)
-                .collect(Collectors.toList()));
+        server.setFileSystems(fileSystemInformations);
         server.setDiskInodeCount(totalNodes);
         server.setDiskInodeCountUsed(totalNodes - freeNodes);
         server.setDiskTotal(diskTotal);
         server.setDiskUsed(diskUsed);
+    }
+
+    private Disk create(HWDiskStore diskStore) {
+        Disk disk = new Disk();
+        disk.setId(toIdentifier(diskStore.getName()));
+        disk.setName(diskStore.getName());
+        disk.setModel(diskStore.getModel());
+        disk.setSerial(diskStore.getSerial());
+        disk.setSize(diskStore.getSize());
+        disk.setReads(diskStore.getReads());
+        disk.setReadBytes(diskStore.getReadBytes());
+        disk.setWrites(diskStore.getWrites());
+        disk.setWriteBytes(diskStore.getWriteBytes());
+        disk.setQueueLength(diskStore.getCurrentQueueLength());
+        disk.setTransferTime(diskStore.getTransferTime());
+        for (HWPartition partition : diskStore.getPartitions()) {
+            disk.getPartitions().add(create(partition));
+        }
+        return disk;
+    }
+
+    private Disk.Partition create(HWPartition partition) {
+        Disk.Partition model = new Disk.Partition();
+        model.setId(toIdentifier(partition.getIdentification()));
+        model.setName(partition.getName());
+        model.setTypeName(partition.getType());
+        model.setUuid(partition.getUuid());
+        model.setSize(partition.getSize());
+        model.setMount(partition.getMountPoint());
+        return model;
     }
 
     private net.microfalx.jvm.model.FileSystem create(OSFileStore fileStore) {

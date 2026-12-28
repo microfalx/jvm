@@ -75,7 +75,15 @@ public class Server implements Identifiable<String>, Serializable, Timestampable
     private int processThreads;
     private long uptime;
 
+    /**
+     * The file systems visible to the process (inside a container, these are the file systems of the container).
+     */
     private Collection<FileSystem> fileSystems;
+
+    /**
+     * The physical disks attached to the host.
+     */
+    private Collection<Disk> disks;
 
     /**
      * Returns information about the current server.
