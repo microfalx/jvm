@@ -11,9 +11,7 @@ import oshi.hardware.*;
 import oshi.software.os.OSFileStore;
 import oshi.software.os.OperatingSystem;
 
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import static net.microfalx.jvm.VirtualMachineUtils.COLLECTOR_METRICS;
@@ -92,8 +90,10 @@ public final class ServerCollector extends AbstractCollector<Server> {
         long diskUsed = 0;
         long totalNodes = 0;
         long freeNodes = 0;
+        Set<String> uniqueMounts = new HashSet<>();
         for (OSFileStore fileStore : fileStores) {
             FileSystem fileSystemModel = create(fileStore);
+            if (!uniqueMounts.add(fileSystemModel.getMount())) continue;
             if (fileSystemModel.isDisk()) {
                 diskTotal += fileStore.getTotalSpace();
                 diskUsed += fileStore.getTotalSpace() - fileStore.getUsableSpace();
