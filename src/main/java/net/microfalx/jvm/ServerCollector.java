@@ -92,11 +92,10 @@ public final class ServerCollector extends AbstractCollector<Server> {
         long diskUsed = 0;
         long totalNodes = 0;
         long freeNodes = 0;
-        Set<String> uniqueMounts = new HashSet<>();
+        Set<String> uniqueNames = new HashSet<>();
         for (OSFileStore fileStore : fileStores) {
             FileSystem fileSystemModel = create(fileStore);
-            if (!uniqueMounts.add(fileSystemModel.getMount())) continue;
-            if (fileSystemModel.isDisk()) {
+            if (fileSystemModel.isDisk() && uniqueNames.add(fileSystemModel.getName())) {
                 diskTotal += fileStore.getTotalSpace();
                 diskUsed += fileStore.getTotalSpace() - fileStore.getUsableSpace();
                 totalNodes += fileStore.getTotalInodes();

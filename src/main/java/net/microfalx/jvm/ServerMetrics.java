@@ -22,6 +22,7 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     private final TimeWindowStatisticalSummary cpuSystemSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
     private final TimeWindowStatisticalSummary cpuIoWaitSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
     private final TimeWindowStatisticalSummary cpuNiceSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary cpuStolenSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
 
     private final TimeWindowStatisticalSummary load1Summary = new TimeWindowStatisticalSummary(getScrapeInterval());
     private final TimeWindowStatisticalSummary load5Summary = new TimeWindowStatisticalSummary(getScrapeInterval());
@@ -127,6 +128,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public float getAverageNiceCpu() {
         synchronized (lock) {
             return (float) cpuNiceSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the average stolen CPU (used by other virtual machines) over the last monitoring interval.
+     *
+     * @return average stolen CPU percentage
+     * @see #getAverageInterval()
+     */
+    public float getAverageStolenCpu() {
+        synchronized (lock) {
+            return (float) cpuStolenSummary.getMean();
         }
     }
 
@@ -284,6 +297,7 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
         cpuSystemSummary.setInterval(getAverageInterval());
         cpuIoWaitSummary.setInterval(getAverageInterval());
         cpuNiceSummary.setInterval(getAverageInterval());
+        cpuStolenSummary.setInterval(getAverageInterval());
         memoryUsedSummary.setInterval(getAverageInterval());
         memoryActuallyUsedSummary.setInterval(getAverageInterval());
         ioReadBytesSummary.setInterval(getAverageInterval());
@@ -310,12 +324,14 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
         batch.add(CPU_SYSTEM, server.getCpuSystem());
         batch.add(CPU_IO_WAIT, server.getCpuIoWait());
         batch.add(CPU_NICE, server.getCpuNice());
+        batch.add(CPU_STOLEN, server.getCpuStolen());
 
         cpuTotalSummary.add(server.getCpuTotal());
         cpuUserSummary.add(server.getCpuUser());
         cpuSystemSummary.add(server.getCpuSystem());
         cpuIoWaitSummary.add(server.getCpuIoWait());
         cpuNiceSummary.add(server.getCpuNice());
+        cpuStolenSummary.add(server.getCpuStolen());
     }
 
     private void collectLoad(Server server, Batch batch) {
@@ -369,6 +385,7 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public static final Metric CPU_SYSTEM = Metric.get(METRIC_PREFIX + "cpu.system").withGroup("CPU").withDisplayName("System");
     public static final Metric CPU_IO_WAIT = Metric.get(METRIC_PREFIX + "cpu.io_wait").withGroup("CPU").withDisplayName("I/O Wait");
     public static final Metric CPU_NICE = Metric.get(METRIC_PREFIX + "cpu.nice").withGroup("CPU").withDisplayName("Nice");
+    public static final Metric CPU_STOLEN = Metric.get(METRIC_PREFIX + "cpu.stolen").withGroup("CPU").withDisplayName("Stolen");
 
     public static final Metric LOAD_1 = Metric.get(METRIC_PREFIX + "load.1").withGroup("Load").withDisplayName("1 Minute");
     public static final Metric LOAD_5 = Metric.get(METRIC_PREFIX + "load.5").withGroup("Load").withDisplayName("5 Minutes");

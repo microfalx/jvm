@@ -45,8 +45,33 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
         return percent(totalSpace - freeSpace, totalSpace);
     }
 
+    /**
+     * Returns whether the file system is supported by a physical disk.
+     *
+     * @return {@code true} if disk, {@code false} otherwise
+     */
     public boolean isDisk() {
         return type == Type.DISK;
+    }
+
+    /**
+     * Returns whether the file system does not have its own storage.
+     * <p>
+     * These are file systems backed by memory (<code>tmpfs</code>), read-only images (which are always full), mounts
+     * without any space and mounts under directories managed by the operating system or the container runtime. For
+     * example, a container has <code>/etc/hosts</code> mounted from a partition of the host, and it reports the
+     * type and the usage of that partition.
+     *
+     * @return {@code true} if virtual, {@code false} otherwise
+     */
+    public boolean isVirtual() {
+        if (type == Type.TMP || totalSpace <= 0) return true;
+        if (typeName != null && imageTypes.contains(typeName.toLowerCase())) return true;
+        if (mount == null) return false;
+        for (String path : virtualPaths) {
+            if (mount.equals(path) || mount.startsWith(path + "/")) return true;
+        }
+        return false;
     }
 
     public enum Type {
@@ -73,6 +98,8 @@ public class FileSystem implements Identifiable<String>, Nameable, Timestampable
     private static final Set<String> diskTypes = new HashSet<>();
     private static final Set<String> tmpTypes = new HashSet<>();
     private static final Set<String> overlayTypes = new HashSet<>();
+    private static final Set<String> imageTypes = Set.of("squashfs", "iso9660");
+    private static final Set<String> virtualPaths = Set.of("/etc", "/proc", "/sys", "/dev");
 
     static {
         diskTypes.add("ext2");
