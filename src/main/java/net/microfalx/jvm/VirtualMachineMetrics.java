@@ -7,6 +7,7 @@ import net.microfalx.jvm.model.VirtualMachine;
 import net.microfalx.metrics.Batch;
 import net.microfalx.metrics.Metric;
 import net.microfalx.metrics.statistics.TimeWindowStatisticalSummary;
+import net.microfalx.metrics.statistics.Trend;
 
 import java.time.Duration;
 import java.util.DoubleSummaryStatistics;
@@ -24,27 +25,27 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
 
     private volatile VirtualMachine last = new VirtualMachine();
 
-    private final TimeWindowStatisticalSummary memoryHeapSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary memoryNonHeapSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary memoryEdenSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary memoryTenuredSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary memoryMetaspaceSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary memoryHeapSummary = createSummary();
+    private final TimeWindowStatisticalSummary memoryNonHeapSummary = createSummary();
+    private final TimeWindowStatisticalSummary memoryEdenSummary = createSummary();
+    private final TimeWindowStatisticalSummary memoryTenuredSummary = createSummary();
+    private final TimeWindowStatisticalSummary memoryMetaspaceSummary = createSummary();
 
-    private final TimeWindowStatisticalSummary cpuUserSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary cpuSystemSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary cpuUserSummary = createSummary();
+    private final TimeWindowStatisticalSummary cpuSystemSummary = createSummary();
 
-    private final TimeWindowStatisticalSummary gcEdenDurationSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary gcEdenDurationSummary = createSummary();
     private volatile int lastGcEdenCount = 0;
     private volatile long lastGcEdenDuration = 0;
-    private final TimeWindowStatisticalSummary gcTenuredDurationSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary gcTenuredDurationSummary = createSummary();
     private volatile int lastGcTenuredCount = 0;
     private volatile long lastGcTenuredDuration = 0;
 
-    private final TimeWindowStatisticalSummary ioReadBytesSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary ioWriteBytesSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary ioReadBytesSummary = createSummary();
+    private final TimeWindowStatisticalSummary ioWriteBytesSummary = createSummary();
 
-    private final TimeWindowStatisticalSummary threadSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary fileDescriptorsSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary threadSummary = createSummary();
+    private final TimeWindowStatisticalSummary fileDescriptorsSummary = createSummary();
 
     private final DoubleSummaryStatistics cpuStatistics = new DoubleSummaryStatistics();
     private final LongSummaryStatistics heapStatistics = new LongSummaryStatistics();
@@ -119,6 +120,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     }
 
     /**
+     * Returns the trend of the heap memory used over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendHeapMemory() {
+        synchronized (lock) {
+            return memoryHeapSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average non-heap memory used over the last monitoring interval.
      *
      * @return average bytes used
@@ -127,6 +140,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public long getAverageNonHeapMemory() {
         synchronized (lock) {
             return (long) memoryNonHeapSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the non-heap memory used over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendNonHeapMemory() {
+        synchronized (lock) {
+            return memoryNonHeapSummary.getTrend();
         }
     }
 
@@ -143,6 +168,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     }
 
     /**
+     * Returns the trend of the eden memory used over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendEdenMemory() {
+        synchronized (lock) {
+            return memoryEdenSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average tenured memory used over the last monitoring interval.
      *
      * @return average bytes used
@@ -151,6 +188,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public long getAverageTenuredMemory() {
         synchronized (lock) {
             return (long) memoryTenuredSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the tenured memory used over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendTenuredMemory() {
+        synchronized (lock) {
+            return memoryTenuredSummary.getTrend();
         }
     }
 
@@ -167,6 +216,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     }
 
     /**
+     * Returns the trend of the metaspace memory used over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendMetaspaceMemory() {
+        synchronized (lock) {
+            return memoryMetaspaceSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average user CPU used over the last monitoring interval.
      *
      * @return the CPU percentage, between 0 and 100
@@ -175,6 +236,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public float getAverageCpuUser() {
         synchronized (lock) {
             return (float) cpuUserSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the user CPU used over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendCpuUser() {
+        synchronized (lock) {
+            return cpuUserSummary.getTrend();
         }
     }
 
@@ -191,6 +264,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     }
 
     /**
+     * Returns the trend of the system CPU used over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendCpuSystem() {
+        synchronized (lock) {
+            return cpuSystemSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average eden GC duration over the last monitoring interval.
      *
      * @return average duration in milliseconds
@@ -199,6 +284,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public Duration getAverageGcEdenDuration() {
         synchronized (lock) {
             return Duration.ofMillis((long) gcEdenDurationSummary.getMean());
+        }
+    }
+
+    /**
+     * Returns the trend of the eden GC duration over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendGcEdenDuration() {
+        synchronized (lock) {
+            return gcEdenDurationSummary.getTrend();
         }
     }
 
@@ -215,7 +312,19 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     }
 
     /**
-     * Returns the average I/O read bytes over the last monitoring interval.
+     * Returns the trend of the tenured GC duration over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendGcTenuredDuration() {
+        synchronized (lock) {
+            return gcTenuredDurationSummary.getTrend();
+        }
+    }
+
+    /**
+     * Returns the average I/O read bytes between two scrapes over the last monitoring interval.
      *
      * @return average bytes read
      * @see #getAverageInterval()
@@ -227,7 +336,19 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     }
 
     /**
-     * Returns the average I/O write bytes over the last monitoring interval.
+     * Returns the trend of the I/O read bytes between two scrapes over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendIoReadBytes() {
+        synchronized (lock) {
+            return ioReadBytesSummary.getTrend();
+        }
+    }
+
+    /**
+     * Returns the average I/O write bytes between two scrapes over the last monitoring interval.
      *
      * @return average bytes written
      * @see #getAverageInterval()
@@ -235,6 +356,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public long getAverageIoWriteBytes() {
         synchronized (lock) {
             return (long) ioWriteBytesSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the I/O write bytes between two scrapes over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendIoWriteBytes() {
+        synchronized (lock) {
+            return ioWriteBytesSummary.getTrend();
         }
     }
 
@@ -251,6 +384,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     }
 
     /**
+     * Returns the trend of the OS thread count over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendThreads() {
+        synchronized (lock) {
+            return threadSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average OS file descriptors count over the last monitoring interval.
      *
      * @return average number of threads
@@ -259,6 +404,18 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public int getAverageFileDescriptors() {
         synchronized (lock) {
             return (int) fileDescriptorsSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the OS file descriptors count over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendFileDescriptors() {
+        synchronized (lock) {
+            return fileDescriptorsSummary.getTrend();
         }
     }
 
@@ -341,6 +498,37 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
         return last;
     }
 
+    /**
+     * Returns a copy of the last virtual machine collected, with the trends populated for those metrics which have trends.
+     * <p>
+     * A growing resource usage is reported as a worsening trend.
+     *
+     * @return a non-null instance
+     * @see #getLast()
+     */
+    public VirtualMachine getTrend() {
+        synchronized (lock) {
+            VirtualMachine virtualMachine = getLast().copy();
+            virtualMachine.setHeapUsedMemoryTrend(getTrendHeapMemory());
+            virtualMachine.setNonHeapUsedMemoryTrend(getTrendNonHeapMemory());
+            virtualMachine.getEdenMemoryPool().setUsedTrend(getTrendEdenMemory());
+            virtualMachine.getTenuredMemoryPool().setUsedTrend(getTrendTenuredMemory());
+            virtualMachine.getMetapaceMemoryPool().setUsedTrend(getTrendMetaspaceMemory());
+            virtualMachine.getGarbageCollection(GarbageCollection.Type.EDEN).setDurationTrend(getTrendGcEdenDuration());
+            virtualMachine.getGarbageCollection(GarbageCollection.Type.TENURED).setDurationTrend(getTrendGcTenuredDuration());
+            Process process = virtualMachine.getProcess();
+            if (process != null) {
+                process.setCpuUserTrend(getTrendCpuUser());
+                process.setCpuSystemTrend(getTrendCpuSystem());
+                process.setThreadsTrend(getTrendThreads());
+                process.setFileDescriptorsTrend(getTrendFileDescriptors());
+                process.setBytesReadTrend(getTrendIoReadBytes());
+                process.setBytesWrittenTrend(getTrendIoWriteBytes());
+            }
+            return virtualMachine;
+        }
+    }
+
     @Override
     protected String getMetricsName() {
         return "JVM";
@@ -355,6 +543,7 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
             collectGc(virtualMachine, batch);
             collectThread(virtualMachine, batch);
             collectIo(virtualMachine, batch);
+            collectOther(virtualMachine, batch);
             updateStatistics(virtualMachine);
             this.last = virtualMachine;
         }
@@ -389,7 +578,7 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
         batch.add(MEMORY_TENURED_USED, vm.getTenuredMemoryPool().getUsed());
 
         memoryHeapSummary.add(vm.getHeapUsedMemory());
-        memoryNonHeapSummary.add(vm.getNonHeapTotalMemory());
+        memoryNonHeapSummary.add(vm.getNonHeapUsedMemory());
         memoryEdenSummary.add(vm.getEdenMemoryPool().getUsed());
         memoryTenuredSummary.add(vm.getTenuredMemoryPool().getUsed());
         memoryMetaspaceSummary.add(vm.getMetapaceMemoryPool().getUsed());
@@ -419,7 +608,7 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
         Process process = vm.getProcess();
         batch.add(FILE_DESCRIPTORS, process.getFileDescriptors());
 
-        fileDescriptorsSummary.add(process.getThreads());
+        fileDescriptorsSummary.add(process.getFileDescriptors());
     }
 
     private void collectGc(VirtualMachine vm, Batch batch) {
@@ -449,8 +638,8 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
         batch.add(IO_READ_BYTES, process.getBytesRead());
         batch.add(IO_WRITE_BYTES, process.getBytesWritten());
 
-        ioReadBytesSummary.add(process.getBytesRead());
-        ioWriteBytesSummary.add(process.getBytesWritten());
+        ioReadBytesSummary.add(process.getBytesRead(), true);
+        ioWriteBytesSummary.add(process.getBytesWritten(), true);
     }
 
     private void updateStatistics(VirtualMachine vm) {

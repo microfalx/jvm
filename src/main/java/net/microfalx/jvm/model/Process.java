@@ -1,12 +1,13 @@
 package net.microfalx.jvm.model;
 
 import lombok.Data;
+import net.microfalx.metrics.statistics.Trend;
 
 import java.io.Serial;
 import java.io.Serializable;
 
 @Data
-public class Process implements Serializable {
+public class Process implements Serializable, Cloneable {
 
     @Serial private static final long serialVersionUID = -2581339792400294491L;
 
@@ -33,6 +34,16 @@ public class Process implements Serializable {
     private long uptime;
     long window;
 
+    /*
+     * Trends, available only when the instance is provided by VirtualMachineMetrics#getTrend(), UNKNOWN otherwise.
+     */
+    private Trend cpuUserTrend = Trend.UNKNOWN;
+    private Trend cpuSystemTrend = Trend.UNKNOWN;
+    private Trend threadsTrend = Trend.UNKNOWN;
+    private Trend fileDescriptorsTrend = Trend.UNKNOWN;
+    private Trend bytesReadTrend = Trend.UNKNOWN;
+    private Trend bytesWrittenTrend = Trend.UNKNOWN;
+
     public float getCpuTotal() {
         return getCpuUser() + getCpuSystem() + getCpuIoWait();
     }
@@ -41,4 +52,16 @@ public class Process implements Serializable {
         return getCpuUserTime() + getCpuSystemTime() + getCpuIoWaitTime();
     }
 
+    /**
+     * Creates a shallow copy of this instance.
+     *
+     * @return a new instance
+     */
+    public Process copy() {
+        try {
+            return (Process) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException("Clone not supported", e);
+        }
+    }
 }

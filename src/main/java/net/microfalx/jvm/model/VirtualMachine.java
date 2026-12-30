@@ -5,6 +5,7 @@ import net.microfalx.jvm.VirtualMachineCollector;
 import net.microfalx.jvm.VirtualMachineMBeanServer;
 import net.microfalx.lang.Descriptable;
 import net.microfalx.lang.Nameable;
+import net.microfalx.metrics.statistics.Trend;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -13,7 +14,7 @@ import java.util.Collection;
 import java.util.Collections;
 
 @Data
-public class VirtualMachine implements Nameable, Descriptable, Serializable {
+public class VirtualMachine implements Nameable, Descriptable, Serializable, Cloneable {
 
     @Serial private static final long serialVersionUID = 2876115727942855023L;
 
@@ -38,6 +39,12 @@ public class VirtualMachine implements Nameable, Descriptable, Serializable {
 
     private ThreadDump threadDump;
 
+    /*
+     * Trends, available only when the instance is provided by VirtualMachineMetrics#getTrend(), UNKNOWN otherwise.
+     */
+    private Trend heapUsedMemoryTrend = Trend.UNKNOWN;
+    private Trend nonHeapUsedMemoryTrend = Trend.UNKNOWN;
+
     /**
      * Returns information about current JVM.
      *
@@ -57,6 +64,31 @@ public class VirtualMachine implements Nameable, Descriptable, Serializable {
         VirtualMachineCollector collector = (VirtualMachineCollector) new VirtualMachineCollector(VirtualMachineMBeanServer.local())
                 .setMetadata(metadata);
         return collector.execute();
+    }
+
+    /**
+     * Creates a copy of this instance.
+     * <p>
+     * The process, memory pools and garbage collections are copied too, everything else is shared.
+     *
+     * @return a new instance
+     */
+    public VirtualMachine copy() {
+        try {
+            VirtualMachine copy = (VirtualMachine) super.clone();
+            copy.process = process != null ? process.copy() : null;
+            copy.memoryPools = new ArrayList<>();
+            for (MemoryPool memoryPool : memoryPools) {
+                copy.memoryPools.add(memoryPool.copy());
+            }
+            copy.garbageCollections = new ArrayList<>();
+            for (GarbageCollection garbageCollection : garbageCollections) {
+                copy.garbageCollections.add(garbageCollection.copy());
+            }
+            return copy;
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException("Clone not supported", e);
+        }
     }
 
     public float getHeapUsedMemoryPercent() {

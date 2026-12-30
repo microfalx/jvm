@@ -5,6 +5,7 @@ import net.microfalx.metrics.Batch;
 import net.microfalx.metrics.Metric;
 import net.microfalx.metrics.statistics.MutableStatisticalSummary;
 import net.microfalx.metrics.statistics.TimeWindowStatisticalSummary;
+import net.microfalx.metrics.statistics.Trend;
 
 import java.util.DoubleSummaryStatistics;
 import java.util.LongSummaryStatistics;
@@ -17,25 +18,25 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     private static final ServerMetrics instance = new ServerMetrics();
     private final ServerCollector collector = new ServerCollector();
 
-    private final TimeWindowStatisticalSummary cpuTotalSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary cpuUserSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary cpuSystemSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary cpuIoWaitSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary cpuNiceSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary cpuStolenSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary cpuTotalSummary = createSummary();
+    private final TimeWindowStatisticalSummary cpuUserSummary = createSummary();
+    private final TimeWindowStatisticalSummary cpuSystemSummary = createSummary();
+    private final TimeWindowStatisticalSummary cpuIoWaitSummary = createSummary();
+    private final TimeWindowStatisticalSummary cpuNiceSummary = createSummary();
+    private final TimeWindowStatisticalSummary cpuStolenSummary = createSummary();
 
-    private final TimeWindowStatisticalSummary load1Summary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary load5Summary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary load15Summary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary load1Summary = createSummary();
+    private final TimeWindowStatisticalSummary load5Summary = createSummary();
+    private final TimeWindowStatisticalSummary load15Summary = createSummary();
 
-    private final TimeWindowStatisticalSummary memoryUsedSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary memoryActuallyUsedSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary memoryUsedSummary = createSummary();
+    private final TimeWindowStatisticalSummary memoryActuallyUsedSummary = createSummary();
 
-    private final TimeWindowStatisticalSummary ioReadBytesSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary ioWriteBytesSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary ioReadBytesSummary = createSummary();
+    private final TimeWindowStatisticalSummary ioWriteBytesSummary = createSummary();
 
-    private final TimeWindowStatisticalSummary networkReadBytesSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
-    private final TimeWindowStatisticalSummary networkWriteBytesSummary = new TimeWindowStatisticalSummary(getScrapeInterval());
+    private final TimeWindowStatisticalSummary networkReadBytesSummary = createSummary();
+    private final TimeWindowStatisticalSummary networkWriteBytesSummary = createSummary();
 
     private final DoubleSummaryStatistics cpuStatistics = new DoubleSummaryStatistics();
     private final DoubleSummaryStatistics loadStatistics = new DoubleSummaryStatistics();
@@ -63,6 +64,36 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
+     * Returns a copy of the last server collected, with the trends populated for those metrics which have trends.
+     * <p>
+     * A growing resource usage is reported as a worsening trend.
+     *
+     * @return a non-null instance
+     * @see #getLast()
+     */
+    public Server getTrend() {
+        synchronized (lock) {
+            Server server = getLast().copy();
+            server.setCpuTotalTrend(getTrendTotalCpu());
+            server.setCpuUserTrend(getTrendUserCpu());
+            server.setCpuSystemTrend(getTrendSystemCpu());
+            server.setCpuIoWaitTrend(getTrendIoWaitCpu());
+            server.setCpuNiceTrend(getTrendNiceCpu());
+            server.setCpuStolenTrend(getTrendStolenCpu());
+            server.setLoad1Trend(getTrendLoad1());
+            server.setLoad5Trend(getTrendLoad5());
+            server.setLoad15Trend(getTrendLoad15());
+            server.setMemoryUsedTrend(getTrendMemoryUsed());
+            server.setMemoryActuallyUsedTrend(getTrendMemoryActuallyUsed());
+            server.setIoReadBytesTrend(getTrendIoReadBytes());
+            server.setIoWriteBytesTrend(getTrendIoWriteBytes());
+            server.setNetworkReadBytesTrend(getTrendNetworkReadBytes());
+            server.setNetworkWriteBytesTrend(getTrendNetworkWriteBytes());
+            return server;
+        }
+    }
+
+    /**
      * Returns the average used CPU since process startup.
      *
      * @return the CPU, between 0 and 100
@@ -84,6 +115,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
+     * Returns the trend of the total CPU over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendTotalCpu() {
+        synchronized (lock) {
+            return cpuTotalSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average user space CPU over the last monitoring interval.
      *
      * @return average bytes used
@@ -92,6 +135,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public float getAverageUserCpu() {
         synchronized (lock) {
             return (float) cpuUserSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the user space CPU over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendUserCpu() {
+        synchronized (lock) {
+            return cpuUserSummary.getTrend();
         }
     }
 
@@ -108,6 +163,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
+     * Returns the trend of the system space CPU over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendSystemCpu() {
+        synchronized (lock) {
+            return cpuSystemSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average I/O wait CPU over the last monitoring interval.
      *
      * @return average I/O wait CPU percentage
@@ -116,6 +183,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public float getAverageIoWaitCpu() {
         synchronized (lock) {
             return (float) cpuIoWaitSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the I/O wait CPU over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendIoWaitCpu() {
+        synchronized (lock) {
+            return cpuIoWaitSummary.getTrend();
         }
     }
 
@@ -132,6 +211,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
+     * Returns the trend of the nice CPU over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendNiceCpu() {
+        synchronized (lock) {
+            return cpuNiceSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average stolen CPU (used by other virtual machines) over the last monitoring interval.
      *
      * @return average stolen CPU percentage
@@ -140,6 +231,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public float getAverageStolenCpu() {
         synchronized (lock) {
             return (float) cpuStolenSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the stolen CPU (used by other virtual machines) over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendStolenCpu() {
+        synchronized (lock) {
+            return cpuStolenSummary.getTrend();
         }
     }
 
@@ -156,6 +259,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
+     * Returns the trend of the 1-minute load average over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendLoad1() {
+        synchronized (lock) {
+            return load1Summary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average 5-minute load average over the last monitoring interval.
      *
      * @return average load (5 minutes)
@@ -164,6 +279,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public float getAverageLoad5() {
         synchronized (lock) {
             return (float) load5Summary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the 5-minute load average over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendLoad5() {
+        synchronized (lock) {
+            return load5Summary.getTrend();
         }
     }
 
@@ -180,6 +307,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
+     * Returns the trend of the 15-minute load average over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendLoad15() {
+        synchronized (lock) {
+            return load15Summary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average used memory over the last monitoring interval.
      *
      * @return average bytes used
@@ -188,6 +327,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public long getAverageMemoryUsed() {
         synchronized (lock) {
             return (long) memoryUsedSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the used memory over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendMemoryUsed() {
+        synchronized (lock) {
+            return memoryUsedSummary.getTrend();
         }
     }
 
@@ -204,7 +355,19 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
-     * Returns the average I/O read bytes over the last monitoring interval.
+     * Returns the trend of the actually used memory over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendMemoryActuallyUsed() {
+        synchronized (lock) {
+            return memoryActuallyUsedSummary.getTrend();
+        }
+    }
+
+    /**
+     * Returns the average I/O read bytes between two scrapes over the last monitoring interval.
      *
      * @return average bytes read
      * @see #getAverageInterval()
@@ -216,7 +379,19 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
-     * Returns the average I/O write bytes over the last monitoring interval.
+     * Returns the trend of the I/O read bytes between two scrapes over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendIoReadBytes() {
+        synchronized (lock) {
+            return ioReadBytesSummary.getTrend();
+        }
+    }
+
+    /**
+     * Returns the average I/O write bytes between two scrapes over the last monitoring interval.
      *
      * @return average bytes written
      * @see #getAverageInterval()
@@ -228,7 +403,19 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
-     * Returns the average network read bytes over the last monitoring interval.
+     * Returns the trend of the I/O write bytes between two scrapes over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendIoWriteBytes() {
+        synchronized (lock) {
+            return ioWriteBytesSummary.getTrend();
+        }
+    }
+
+    /**
+     * Returns the average network read bytes between two scrapes over the last monitoring interval.
      *
      * @return average bytes received
      * @see #getAverageInterval()
@@ -240,7 +427,19 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
-     * Returns the average network write bytes over the last monitoring interval.
+     * Returns the trend of the network read bytes between two scrapes over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendNetworkReadBytes() {
+        synchronized (lock) {
+            return networkReadBytesSummary.getTrend();
+        }
+    }
+
+    /**
+     * Returns the average network write bytes between two scrapes over the last monitoring interval.
      *
      * @return average bytes sent
      * @see #getAverageInterval()
@@ -248,6 +447,18 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     public long getAverageNetworkWriteBytes() {
         synchronized (lock) {
             return (long) networkWriteBytesSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the network write bytes between two scrapes over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendNetworkWriteBytes() {
+        synchronized (lock) {
+            return networkWriteBytesSummary.getTrend();
         }
     }
 
@@ -350,16 +561,16 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
         batch.add(IO_WRITES, server.getIoWrites());
         batch.add(IO_WRITE_BYTES, server.getIoWriteBytes());
 
-        ioReadBytesSummary.add(server.getIoReadBytes());
-        ioWriteBytesSummary.add(server.getIoWriteBytes());
+        ioReadBytesSummary.add(server.getIoReadBytes(), true);
+        ioWriteBytesSummary.add(server.getIoWriteBytes(), true);
     }
 
     private void collectNetwork(Server server, Batch batch) {
         batch.add(NETWORK_READ_BYTES, server.getNetworkReadBytes());
         batch.add(NETWORK_WRITE_BYTES, server.getNetworkWriteBytes());
 
-        networkReadBytesSummary.add(server.getNetworkReadBytes());
-        networkWriteBytesSummary.add(server.getNetworkWriteBytes());
+        networkReadBytesSummary.add(server.getNetworkReadBytes(), true);
+        networkWriteBytesSummary.add(server.getNetworkWriteBytes(), true);
     }
 
     private void collectMisc(Server server, Batch batch) {

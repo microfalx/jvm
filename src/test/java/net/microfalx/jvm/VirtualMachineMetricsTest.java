@@ -1,8 +1,11 @@
 package net.microfalx.jvm;
 
+import net.microfalx.jvm.model.GarbageCollection;
 import net.microfalx.jvm.model.Process;
 import net.microfalx.jvm.model.VirtualMachine;
 import net.microfalx.lang.ThreadUtils;
+import net.microfalx.metrics.statistics.TimeWindowStatisticalSummary;
+import net.microfalx.metrics.statistics.Trend;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
@@ -12,7 +15,9 @@ import static java.time.Duration.ofSeconds;
 import static net.microfalx.lang.FormatterUtils.formatPercent;
 import static net.microfalx.lang.ThreadUtils.sleepMillis;
 import static net.microfalx.lang.ThreadUtils.sleepSeconds;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VirtualMachineMetricsTest extends AbstractMetricsTest {
@@ -86,6 +91,52 @@ class VirtualMachineMetricsTest extends AbstractMetricsTest {
         scrapeInLoop();
         double avgCpu = metrics.getStore().getAverage(VirtualMachineMetrics.CPU_USER, ofSeconds(60)).orElse(0);
         Assertions.assertThat(avgCpu).isBetween(200d, 400d);
+    }
+
+    @Test
+    public void trend() {
+        scrapeInLoop(5);
+        VirtualMachine vm = metrics.getTrend();
+        assertNotEquals(Trend.UNKNOWN, vm.getHeapUsedMemoryTrend());
+        assertNotEquals(Trend.UNKNOWN, vm.getNonHeapUsedMemoryTrend());
+        assertNotEquals(Trend.UNKNOWN, vm.getEdenMemoryPool().getUsedTrend());
+        assertNotEquals(Trend.UNKNOWN, vm.getTenuredMemoryPool().getUsedTrend());
+        assertNotEquals(Trend.UNKNOWN, vm.getMetapaceMemoryPool().getUsedTrend());
+        assertNotEquals(Trend.UNKNOWN, vm.getGarbageCollection(GarbageCollection.Type.EDEN).getDurationTrend());
+        assertNotEquals(Trend.UNKNOWN, vm.getGarbageCollection(GarbageCollection.Type.TENURED).getDurationTrend());
+        Process process = vm.getProcess();
+        assertNotEquals(Trend.UNKNOWN, process.getCpuUserTrend());
+        assertNotEquals(Trend.UNKNOWN, process.getCpuSystemTrend());
+        assertNotEquals(Trend.UNKNOWN, process.getThreadsTrend());
+        assertNotEquals(Trend.UNKNOWN, process.getFileDescriptorsTrend());
+        assertNotEquals(Trend.UNKNOWN, process.getBytesReadTrend());
+        assertNotEquals(Trend.UNKNOWN, process.getBytesWrittenTrend());
+
+        VirtualMachine last = metrics.getLast();
+        assertEquals(last.getHeapUsedMemory(), vm.getHeapUsedMemory());
+        assertEquals(Trend.UNKNOWN, last.getHeapUsedMemoryTrend());
+        assertEquals(Trend.UNKNOWN, last.getEdenMemoryPool().getUsedTrend());
+        assertEquals(Trend.UNKNOWN, last.getProcess().getCpuUserTrend());
+    }
+
+    @Test
+    public void trendWithoutData() {
+        assertEquals(Trend.UNKNOWN, metrics.getTrend().getHeapUsedMemoryTrend());
+    }
+
+    @Test
+    public void fileDescriptors() {
+        metrics.scrape();
+        assertEquals(metrics.getLast().getProcess().getFileDescriptors(), metrics.getAverageFileDescriptors());
+    }
+
+    @Test
+    public void growingUsageIsWorsening() {
+        TimeWindowStatisticalSummary summary = metrics.createSummary();
+        for (int i = 1; i <= 10; i++) {
+            summary.add(i);
+        }
+        assertTrue(summary.getTrend().isWorsening());
     }
 
     @Disabled

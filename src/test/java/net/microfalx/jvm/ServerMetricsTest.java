@@ -2,6 +2,7 @@ package net.microfalx.jvm;
 
 import net.microfalx.jvm.model.Server;
 import net.microfalx.lang.ThreadUtils;
+import net.microfalx.metrics.statistics.Trend;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
@@ -11,7 +12,9 @@ import static net.microfalx.jvm.ServerMetrics.*;
 import static net.microfalx.lang.FormatterUtils.formatPercent;
 import static net.microfalx.lang.ThreadUtils.sleepSeconds;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class ServerMetricsTest extends AbstractMetricsTest {
@@ -74,6 +77,20 @@ class ServerMetricsTest extends AbstractMetricsTest {
         scrapeInLoop();
         double avgCpu = metrics.getStore().getAverage(CPU_USER, ofSeconds(60)).orElse(0);
         assertTrue(avgCpu > 400);
+    }
+
+    @Test
+    public void trend() {
+        scrapeInLoop();
+        Server server = metrics.getTrend();
+        assertThat(server).hasNoNullFieldsOrPropertiesExcept("hostHostname");
+        assertEquals(metrics.getLast().getMemoryUsed(), server.getMemoryUsed());
+        assertNotEquals(Trend.UNKNOWN, server.getCpuTotalTrend());
+        assertNotEquals(Trend.UNKNOWN, server.getNetworkReadBytesTrend());
+        assertEquals(metrics.getTrendTotalCpu(), server.getCpuTotalTrend());
+        assertEquals(Trend.UNKNOWN, metrics.getLast().getCpuTotalTrend());
+        assertThat(metrics.getAverageIoReadBytes()).isLessThan(server.getIoReadBytes());
+        assertThat(metrics.getAverageNetworkReadBytes()).isLessThan(server.getNetworkReadBytes());
     }
 
     @Disabled

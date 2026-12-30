@@ -2,6 +2,8 @@ package net.microfalx.jvm;
 
 import net.microfalx.metrics.Batch;
 import net.microfalx.metrics.SeriesStore;
+import net.microfalx.metrics.statistics.Direction;
+import net.microfalx.metrics.statistics.TimeWindowStatisticalSummary;
 import net.microfalx.threadpool.AbstractRunnable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -229,6 +231,15 @@ public abstract class AbstractMetrics<M, C extends AbstractCollector<M>> {
      */
     protected void doInitialize() {
         // empty by default
+    }
+
+    /**
+     * Creates a summary for a resource usage metric, where a growing value is a worsening trend.
+     *
+     * @return a non-null instance
+     */
+    final TimeWindowStatisticalSummary createSummary() {
+        return new TimeWindowStatisticalSummary(getScrapeInterval()).setDirection(Direction.LOWER_IS_BETTER);
     }
 
     private void createScrapeTask() {

@@ -5,6 +5,7 @@ import lombok.Data;
 import lombok.Getter;
 import lombok.ToString;
 import net.microfalx.lang.NumberUtils;
+import net.microfalx.metrics.statistics.Trend;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -12,8 +13,7 @@ import java.io.Serializable;
 import static net.microfalx.lang.NumberUtils.percent;
 
 @Data
-@AllArgsConstructor
-public class MemoryPool implements Serializable {
+public class MemoryPool implements Serializable, Cloneable {
 
     @Serial private static final long serialVersionUID = -5134622121249987615L;
 
@@ -25,6 +25,32 @@ public class MemoryPool implements Serializable {
     private long committed;
 
     private final long timestamp = System.currentTimeMillis();
+
+    /*
+     * Trends, available only when the instance is provided by VirtualMachineMetrics#getTrend(), UNKNOWN otherwise.
+     */
+    private Trend usedTrend = Trend.UNKNOWN;
+
+    public MemoryPool(Type type, long maximum, long capacity, long used, long committed) {
+        this.type = type;
+        this.maximum = maximum;
+        this.capacity = capacity;
+        this.used = used;
+        this.committed = committed;
+    }
+
+    /**
+     * Creates a shallow copy of this instance.
+     *
+     * @return a new instance
+     */
+    public MemoryPool copy() {
+        try {
+            return (MemoryPool) super.clone();
+        } catch (CloneNotSupportedException e) {
+            throw new IllegalStateException("Clone not supported", e);
+        }
+    }
 
     public float getUsedPercent() {
         return percent(used, maximum);
