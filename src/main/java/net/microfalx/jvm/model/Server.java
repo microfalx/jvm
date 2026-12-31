@@ -90,6 +90,7 @@ public class Server implements Identifiable<String>, Serializable, Timestampable
     private Trend load15Trend = Trend.UNKNOWN;
     private Trend memoryUsedTrend = Trend.UNKNOWN;
     private Trend memoryActuallyUsedTrend = Trend.UNKNOWN;
+    private Trend diskUsedTrend = Trend.UNKNOWN;
     private Trend ioReadBytesTrend = Trend.UNKNOWN;
     private Trend ioWriteBytesTrend = Trend.UNKNOWN;
     private Trend networkReadBytesTrend = Trend.UNKNOWN;

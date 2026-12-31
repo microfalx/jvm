@@ -32,6 +32,8 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     private final TimeWindowStatisticalSummary memoryUsedSummary = createSummary();
     private final TimeWindowStatisticalSummary memoryActuallyUsedSummary = createSummary();
 
+    private final TimeWindowStatisticalSummary diskUsedSummary = createSummary();
+
     private final TimeWindowStatisticalSummary ioReadBytesSummary = createSummary();
     private final TimeWindowStatisticalSummary ioWriteBytesSummary = createSummary();
 
@@ -85,6 +87,7 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
             server.setLoad15Trend(getTrendLoad15());
             server.setMemoryUsedTrend(getTrendMemoryUsed());
             server.setMemoryActuallyUsedTrend(getTrendMemoryActuallyUsed());
+            server.setDiskUsedTrend(getTrendDiskUsed());
             server.setIoReadBytesTrend(getTrendIoReadBytes());
             server.setIoWriteBytesTrend(getTrendIoWriteBytes());
             server.setNetworkReadBytesTrend(getTrendNetworkReadBytes());
@@ -367,6 +370,30 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
     }
 
     /**
+     * Returns the average used disk space, across all disks, over the last monitoring interval.
+     *
+     * @return average bytes used
+     * @see #getAverageInterval()
+     */
+    public long getAverageDiskUsed() {
+        synchronized (lock) {
+            return (long) diskUsedSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the used disk space, across all disks, over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendDiskUsed() {
+        synchronized (lock) {
+            return diskUsedSummary.getTrend();
+        }
+    }
+
+    /**
      * Returns the average I/O read bytes between two scrapes over the last monitoring interval.
      *
      * @return average bytes read
@@ -492,6 +519,7 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
             collectMemory(server, batch);
             collectCpu(server, batch);
             collectLoad(server, batch);
+            collectDisk(server);
             collectIo(server, batch);
             collectNetwork(server, batch);
             collectMisc(server, batch);
@@ -511,6 +539,7 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
         cpuStolenSummary.setInterval(getAverageInterval());
         memoryUsedSummary.setInterval(getAverageInterval());
         memoryActuallyUsedSummary.setInterval(getAverageInterval());
+        diskUsedSummary.setInterval(getAverageInterval());
         ioReadBytesSummary.setInterval(getAverageInterval());
         ioWriteBytesSummary.setInterval(getAverageInterval());
         networkReadBytesSummary.setInterval(getAverageInterval());
@@ -553,6 +582,10 @@ public final class ServerMetrics extends AbstractMetrics<Server, ServerCollector
         load1Summary.add(server.getLoad1());
         load5Summary.add(server.getLoad5());
         load15Summary.add(server.getLoad15());
+    }
+
+    private void collectDisk(Server server) {
+        diskUsedSummary.add(server.getDiskUsed());
     }
 
     private void collectIo(Server server, Batch batch) {

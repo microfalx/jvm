@@ -86,6 +86,8 @@ class ServerMetricsTest extends AbstractMetricsTest {
         assertThat(server).hasNoNullFieldsOrPropertiesExcept("hostHostname");
         assertEquals(metrics.getLast().getMemoryUsed(), server.getMemoryUsed());
         assertNotEquals(Trend.UNKNOWN, server.getCpuTotalTrend());
+        assertNotEquals(Trend.UNKNOWN, server.getDiskUsedTrend());
+        assertTrue(metrics.getAverageDiskUsed() > 0);
         assertNotEquals(Trend.UNKNOWN, server.getNetworkReadBytesTrend());
         assertEquals(metrics.getTrendTotalCpu(), server.getCpuTotalTrend());
         assertEquals(Trend.UNKNOWN, metrics.getLast().getCpuTotalTrend());
