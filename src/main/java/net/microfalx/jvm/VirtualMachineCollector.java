@@ -146,6 +146,7 @@ public final class VirtualMachineCollector extends AbstractCollector<VirtualMach
         if (!machineMBeanServer.isLocal()) return;
         Process process = new Process();
         process.setPid((int) ProcessHandle.current().pid());
+        process.setMemoryMaximum(VirtualMachineUtils.getMaximumMemory());
         OperatingSystem operatingSystem = systemInfo.getOperatingSystem();
         OSProcess osProcess = operatingSystem.getProcess(operatingSystem.getProcessId());
         if (osProcess != null) {

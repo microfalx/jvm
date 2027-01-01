@@ -22,6 +22,10 @@ public class Process implements Serializable, Cloneable {
     private long memoryVirtual;
     private long memoryResident;
     private long memoryShared;
+    /**
+     * The maximum memory available to the process: the container limit, if any, or the physical memory of the server.
+     */
+    private long memoryMaximum;
     private int threads;
     private int fileDescriptors;
     private long minorFaults;
@@ -39,6 +43,7 @@ public class Process implements Serializable, Cloneable {
      */
     private Trend cpuUserTrend = Trend.UNKNOWN;
     private Trend cpuSystemTrend = Trend.UNKNOWN;
+    private Trend memoryResidentTrend = Trend.UNKNOWN;
     private Trend threadsTrend = Trend.UNKNOWN;
     private Trend fileDescriptorsTrend = Trend.UNKNOWN;
     private Trend bytesReadTrend = Trend.UNKNOWN;

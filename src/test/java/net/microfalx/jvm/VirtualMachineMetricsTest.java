@@ -53,6 +53,10 @@ class VirtualMachineMetricsTest extends AbstractMetricsTest {
         assertTrue(metrics.getAverageEdenMemory() > 0);
         assertTrue(metrics.getAverageTenuredMemory() > 0);
         assertTrue(metrics.getAverageMetaspaceMemory() > 0);
+        assertTrue(metrics.getAverageResidentMemory() > 0);
+        double residentMemory = metrics.getStore().getAverage(VirtualMachineMetrics.MEMORY_RESIDENT_USED, ofSeconds(60)).orElse(0);
+        double maximumMemory = metrics.getStore().getAverage(VirtualMachineMetrics.MEMORY_RESIDENT_MAX, ofSeconds(60)).orElse(0);
+        Assertions.assertThat(residentMemory).isGreaterThan(0).isLessThan(maximumMemory);
         assertTrue(metrics.getHeapMemoryAverageSinceStartup() > 0);
         assertTrue(metrics.getNonHeapMemoryAverageSinceStartup() > 0);
         assertTrue(metrics.getMemoryAverage() > 0);
@@ -107,6 +111,7 @@ class VirtualMachineMetricsTest extends AbstractMetricsTest {
         Process process = vm.getProcess();
         assertNotEquals(Trend.UNKNOWN, process.getCpuUserTrend());
         assertNotEquals(Trend.UNKNOWN, process.getCpuSystemTrend());
+        assertNotEquals(Trend.UNKNOWN, process.getMemoryResidentTrend());
         assertNotEquals(Trend.UNKNOWN, process.getThreadsTrend());
         assertNotEquals(Trend.UNKNOWN, process.getFileDescriptorsTrend());
         assertNotEquals(Trend.UNKNOWN, process.getBytesReadTrend());
@@ -117,6 +122,7 @@ class VirtualMachineMetricsTest extends AbstractMetricsTest {
         assertEquals(Trend.UNKNOWN, last.getHeapUsedMemoryTrend());
         assertEquals(Trend.UNKNOWN, last.getEdenMemoryPool().getUsedTrend());
         assertEquals(Trend.UNKNOWN, last.getProcess().getCpuUserTrend());
+        assertEquals(Trend.UNKNOWN, last.getProcess().getMemoryResidentTrend());
     }
 
     @Test

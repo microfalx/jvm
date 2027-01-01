@@ -30,6 +30,7 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     private final TimeWindowStatisticalSummary memoryEdenSummary = createSummary();
     private final TimeWindowStatisticalSummary memoryTenuredSummary = createSummary();
     private final TimeWindowStatisticalSummary memoryMetaspaceSummary = createSummary();
+    private final TimeWindowStatisticalSummary memoryResidentSummary = createSummary();
 
     private final TimeWindowStatisticalSummary cpuUserSummary = createSummary();
     private final TimeWindowStatisticalSummary cpuSystemSummary = createSummary();
@@ -224,6 +225,30 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public Trend getTrendMetaspaceMemory() {
         synchronized (lock) {
             return memoryMetaspaceSummary.getTrend();
+        }
+    }
+
+    /**
+     * Returns the average resident memory of the process over the last monitoring interval.
+     *
+     * @return average bytes used
+     * @see #getAverageInterval()
+     */
+    public long getAverageResidentMemory() {
+        synchronized (lock) {
+            return (long) memoryResidentSummary.getMean();
+        }
+    }
+
+    /**
+     * Returns the trend of the resident memory of the process over the last monitoring interval.
+     *
+     * @return a non-null instance
+     * @see #getAverageInterval()
+     */
+    public Trend getTrendResidentMemory() {
+        synchronized (lock) {
+            return memoryResidentSummary.getTrend();
         }
     }
 
@@ -520,6 +545,7 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
             if (process != null) {
                 process.setCpuUserTrend(getTrendCpuUser());
                 process.setCpuSystemTrend(getTrendCpuSystem());
+                process.setMemoryResidentTrend(getTrendResidentMemory());
                 process.setThreadsTrend(getTrendThreads());
                 process.setFileDescriptorsTrend(getTrendFileDescriptors());
                 process.setBytesReadTrend(getTrendIoReadBytes());
@@ -557,6 +583,7 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
         memoryEdenSummary.setInterval(getAverageInterval());
         memoryTenuredSummary.setInterval(getAverageInterval());
         memoryMetaspaceSummary.setInterval(getAverageInterval());
+        memoryResidentSummary.setInterval(getAverageInterval());
         cpuUserSummary.setInterval(getAverageInterval());
         cpuSystemSummary.setInterval(getAverageInterval());
         gcEdenDurationSummary.setInterval(getAverageInterval());
@@ -576,12 +603,15 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
         batch.add(MEMORY_EDEN_MAX, vm.getEdenMemoryPool().getMaximum());
         batch.add(MEMORY_TENURED_MAX, vm.getTenuredMemoryPool().getMaximum());
         batch.add(MEMORY_TENURED_USED, vm.getTenuredMemoryPool().getUsed());
+        batch.add(MEMORY_RESIDENT_MAX, vm.getProcess().getMemoryMaximum());
+        batch.add(MEMORY_RESIDENT_USED, vm.getProcess().getMemoryResident());
 
         memoryHeapSummary.add(vm.getHeapUsedMemory());
         memoryNonHeapSummary.add(vm.getNonHeapUsedMemory());
         memoryEdenSummary.add(vm.getEdenMemoryPool().getUsed());
         memoryTenuredSummary.add(vm.getTenuredMemoryPool().getUsed());
         memoryMetaspaceSummary.add(vm.getMetapaceMemoryPool().getUsed());
+        memoryResidentSummary.add(vm.getProcess().getMemoryResident());
     }
 
     private void collectCpu(VirtualMachine vm, Batch batch) {
@@ -660,6 +690,8 @@ public final class VirtualMachineMetrics extends AbstractMetrics<VirtualMachine,
     public static final Metric MEMORY_EDEN_USED = Metric.get(METRIC_PREFIX + "memory.eden.used").withGroup("Eden").withDisplayName("Used");
     public static final Metric MEMORY_TENURED_MAX = Metric.get(METRIC_PREFIX + "memory.tenured.max").withGroup("Tenured").withDisplayName("Maximum");
     public static final Metric MEMORY_TENURED_USED = Metric.get(METRIC_PREFIX + "memory.tenured.used").withGroup("Tenured").withDisplayName("Used");
+    public static final Metric MEMORY_RESIDENT_MAX = Metric.get(METRIC_PREFIX + "memory.resident.max").withGroup("Resident").withDisplayName("Maximum");
+    public static final Metric MEMORY_RESIDENT_USED = Metric.get(METRIC_PREFIX + "memory.resident.used").withGroup("Resident").withDisplayName("Used");
 
     public static final Metric CPU_TOTAL = Metric.get(METRIC_PREFIX + "cpu.total").withGroup("CPU").withDisplayName("Total");
     public static final Metric CPU_USER = Metric.get(METRIC_PREFIX + "cpu.user").withGroup("CPU").withDisplayName("User");

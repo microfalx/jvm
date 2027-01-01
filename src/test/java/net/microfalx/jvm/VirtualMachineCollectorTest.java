@@ -4,7 +4,9 @@ import net.microfalx.jvm.model.VirtualMachine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class VirtualMachineCollectorTest {
 
@@ -26,6 +28,8 @@ class VirtualMachineCollectorTest {
     void collectProcess() {
         VirtualMachine vm = collector.execute();
         assertNotNull(vm);
+        assertTrue(vm.getProcess().getMemoryResident() > 0);
+        assertEquals(VirtualMachineUtils.getMaximumMemory(), vm.getProcess().getMemoryMaximum());
     }
 
 }
