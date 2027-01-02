@@ -3,7 +3,6 @@ package net.microfalx.jvm.model;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
-import lombok.ToString;
 
 import java.io.Serial;
 import java.io.Serializable;
@@ -24,7 +23,6 @@ public class BufferPool implements Serializable {
     }
 
     @Getter
-    @ToString
     @AllArgsConstructor
     public enum Type {
 

@@ -3,7 +3,6 @@ package net.microfalx.jvm.model;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.Getter;
-import lombok.ToString;
 import net.microfalx.lang.NumberUtils;
 import net.microfalx.metrics.statistics.Trend;
 
@@ -51,7 +50,6 @@ public class GarbageCollection implements Serializable, Cloneable {
     }
 
     @Getter
-    @ToString
     @AllArgsConstructor
     public enum Type {
 

@@ -183,7 +183,7 @@ public final class VirtualMachineCollector extends AbstractCollector<VirtualMach
             return MemoryPool.Type.TENURED;
         } else if (survivorPools.contains(name)) {
             return MemoryPool.Type.SURVIVOR;
-        } else if (name.equalsIgnoreCase(CODE_MEMORY_POOL_NAME)) {
+        } else if (codeCachePools.contains(name)) {
             return MemoryPool.Type.CODE_CACHE;
         } else if (name.startsWith(CODE_HEAP_POOL_NAME)) {
             return MemoryPool.Type.CODE_HEAP;
@@ -250,8 +250,8 @@ public final class VirtualMachineCollector extends AbstractCollector<VirtualMach
     private static final Set<String> edenMemoryPools = new HashSet<>();
     private static final Set<String> survivorPools = new HashSet<>();
     private static final Set<String> tenureMemoryPools = new HashSet<>();
+    private static final Set<String> codeCachePools = new HashSet<>();
 
-    private static final String CODE_MEMORY_POOL_NAME = "Code Cache";
     private static final String CODE_HEAP_POOL_NAME = "CodeHeap";
     private static final String COMPRESSED_CODE_CLASS_POOL_NAME = "Compressed Class Space";
     private static final String PERM_GEN_MEMORY_POOL_NAME = "PS Perm Gen";
@@ -274,12 +274,15 @@ public final class VirtualMachineCollector extends AbstractCollector<VirtualMach
         tenuredGCNames.add("ZGC Major Pauses");
         tenuredGCNames.add("global");
 
+        // the pools of the Serial GC do not have a prefix
+        survivorPools.add("Survivor Space");
         survivorPools.add("PS Survivor Space");
         survivorPools.add("Par Survivor Space");
         survivorPools.add("G1 Survivor Space");
         survivorPools.add("nursery-survivor");
         survivorPools.add("balanced-survivor");
 
+        edenMemoryPools.add("Eden Space");
         edenMemoryPools.add("PS Eden Space");
         edenMemoryPools.add("Par Eden Space");
         edenMemoryPools.add("G1 Eden Space");
@@ -287,6 +290,7 @@ public final class VirtualMachineCollector extends AbstractCollector<VirtualMach
         edenMemoryPools.add("nursery-allocate");
         edenMemoryPools.add("balanced-eden");
 
+        tenureMemoryPools.add("Tenured Gen");
         tenureMemoryPools.add("PS Old Gen");
         tenureMemoryPools.add("CMS Old Gen");
         tenureMemoryPools.add("G1 Old Gen");
@@ -295,5 +299,9 @@ public final class VirtualMachineCollector extends AbstractCollector<VirtualMach
         tenureMemoryPools.add("tenured-LOA");
         tenureMemoryPools.add("tenured-SOA");
         tenureMemoryPools.add("tenured");
+
+        // a single pool, used when the code cache is not segmented (see CODE_HEAP_POOL_NAME); renamed in Java 9
+        codeCachePools.add("Code Cache");
+        codeCachePools.add("CodeCache");
     }
 }
